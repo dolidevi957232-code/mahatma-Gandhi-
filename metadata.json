@@ -1,0 +1,6 @@
+{
+  "name": "Chronicle Cutting Room",
+  "description": "Historical YouTube episode studio with script analysis, continuity bible, Google Flow shot packages, footage auditing, and real FFmpeg 16:9 MP4 editing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
