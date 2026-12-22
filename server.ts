@@ -763,6 +763,7 @@ function streamFileWithRange(req: Request, res: Response, filePath: string, down
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
     '.png': 'image/png',
+    '.srt': 'application/x-subrip',
   };
   const contentType = mimeMap[ext] || 'application/octet-stream';
 
@@ -786,12 +787,20 @@ function streamFileWithRange(req: Request, res: Response, filePath: string, down
     res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('Content-Length', end - start + 1);
     res.setHeader('Content-Type', contentType);
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
     fs.createReadStream(filePath, { start, end }).pipe(res);
   } else {
     res.status(200);
     res.setHeader('Content-Length', stat.size);
     res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('Content-Type', contentType);
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
     fs.createReadStream(filePath).pipe(res);
   }
 }
@@ -1631,11 +1640,17 @@ Include:
           }
         }
         const meta = resolvedMeta;
-        const isWebFast = entry.name === 'EP01_GANDHI_FINAL_1280x720_24fps.mp4' || (meta.height === 720 && stat.size < 30 * 1024 * 1024);
-        const isFullMaster = entry.name === 'EP01_GANDHI_FINAL_1920x1080_24fps.mp4' || (meta.height >= 1080 && meta.durationSec >= 180);
-        const label = entry.name === 'EP01_GANDHI_FINAL_1280x720_24fps.mp4'
+        const isWebFast =
+          entry.name === 'EP01_GANDHI_FINAL_DAY_1280x720_24fps.mp4' ||
+          entry.name === 'EP01_GANDHI_FINAL_1280x720_24fps.mp4' ||
+          (meta.height === 720 && stat.size < 30 * 1024 * 1024);
+        const isFullMaster =
+          entry.name === 'EP01_GANDHI_FINAL_DAY_1920x1080_24fps.mp4' ||
+          entry.name === 'EP01_GANDHI_FINAL_1920x1080_24fps.mp4' ||
+          (meta.height >= 1080 && meta.durationSec >= 120);
+        const label = isWebFast && (entry.name.includes('FINAL_DAY') || entry.name.includes('GANDHI_FINAL'))
           ? '720p Fast Preview'
-          : entry.name === 'EP01_GANDHI_FINAL_1920x1080_24fps.mp4'
+          : isFullMaster && (entry.name.includes('FINAL_DAY') || entry.name.includes('GANDHI_FINAL'))
             ? '1080p Full HD Master'
             : `${meta.height}p Export`;
 
@@ -1657,10 +1672,12 @@ Include:
 
       results.sort((a, b) => {
         const score = (item: typeof a) => {
-          if (item.filename === 'EP01_GANDHI_FINAL_1280x720_24fps.mp4') return 0;
-          if (item.filename === 'EP01_GANDHI_FINAL_1920x1080_24fps.mp4') return 1;
-          if (item.isFullMaster) return 2;
-          return 3;
+          if (item.filename === 'EP01_GANDHI_FINAL_DAY_1280x720_24fps.mp4') return 0;
+          if (item.filename === 'EP01_GANDHI_FINAL_DAY_1920x1080_24fps.mp4') return 1;
+          if (item.filename === 'EP01_GANDHI_FINAL_1280x720_24fps.mp4') return 2;
+          if (item.filename === 'EP01_GANDHI_FINAL_1920x1080_24fps.mp4') return 3;
+          if (item.isFullMaster) return 4;
+          return 5;
         };
         const sa = score(a);
         const sb = score(b);

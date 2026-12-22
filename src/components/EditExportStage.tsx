@@ -100,6 +100,8 @@ export const EditExportStage: React.FC<EditExportStageProps> = ({
 
   const [blobVideoUrls, setBlobVideoUrls] = useState<Record<string, string>>({});
   const blobUrlsRef = useRef<Record<string, string>>({});
+  const autoBlobAttemptedRef = useRef<Set<string>>(new Set());
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [loadingVideoFile, setLoadingVideoFile] = useState<string | null>(null);
   const [loadVideoPct, setLoadVideoPct] = useState<number>(0);
   const [videoError, setVideoError] = useState<string | null>(null);
@@ -131,6 +133,60 @@ export const EditExportStage: React.FC<EditExportStageProps> = ({
     if (!thumb) return undefined;
     return `/api/projects/${project.id}/media/thumbs/${encodeURIComponent(thumb)}`;
   }, [project.id, sortedClips]);
+
+  const chapterMarkers = useMemo(() => {
+    const voMap = project.flowPackage?.voiceoverMap || [];
+    const shotStartSec = new Map<string, number>();
+    const shotCueLabel = new Map<string, string>();
+    let acc = 0;
+    for (const item of voMap) {
+      if (!shotStartSec.has(item.shotId)) {
+        shotStartSec.set(item.shotId, acc);
+        if (item.voiceoverCue && item.voiceoverCue.length <= 42) {
+          shotCueLabel.set(item.shotId, item.voiceoverCue);
+        }
+      }
+      acc += item.approxDurationSec || 0;
+    }
+    const labels: Record<string, string> = {
+      GFD_SHOT_01: 'Scene 1 · Delhi 1948',
+      GFD_SHOT_05: "Scene 2 · Gandhi's Life",
+      GFD_SHOT_07: 'Scene 3 · Partition 1947',
+      GFD_SHOT_10: 'Scene 4 · The Final Walk',
+      GFD_SHOT_12: 'Scene 5 · The Encounter',
+      GFD_SHOT_14: 'Scene 6 · Aftermath',
+      GFD_SHOT_15: 'Scene 7 · Final Tribute',
+      GANDHI_EP01_SHOT_001: 'Porbandar Intro',
+      GANDHI_EP01_SHOT_004: '1869 Birth & Family',
+      GANDHI_EP01_SHOT_008: 'School Test',
+      GANDHI_EP01_SHOT_016: '1883 Marriage',
+      GANDHI_EP01_SHOT_019: '1885 Father Loss',
+      GANDHI_EP01_SHOT_026: '1888 Bombay Voyage',
+    };
+    return sortedClips
+      .filter((c) => Boolean(c.thumbnailFile))
+      .map((clip, idx) => {
+        const key = clip.assignedShotId || '';
+        const startSec = shotStartSec.get(key) ?? idx * 20;
+        return {
+          key: clip.id,
+          label: labels[key] || shotCueLabel.get(key) || clip.assignedShotId || `Chapter ${idx + 1}`,
+          startSec,
+          thumbUrl: `/api/projects/${project.id}/media/thumbs/${encodeURIComponent(clip.thumbnailFile!)}`,
+        };
+      });
+  }, [project.flowPackage?.voiceoverMap, project.id, sortedClips]);
+
+  const handleSeekChapter = (sec: number) => {
+    const el = videoRef.current;
+    if (!el) return;
+    try {
+      el.currentTime = Math.max(0, sec);
+      void el.play().catch(() => {});
+    } catch {
+      // ignore if metadata not yet loaded
+    }
+  };
 
   // Revoke generated blob URLs on unmount
   useEffect(() => {
@@ -422,6 +478,7 @@ export const EditExportStage: React.FC<EditExportStageProps> = ({
           {/* 16:9 Cinema Video Frame */}
           <div className="relative aspect-video w-full overflow-hidden rounded-md border border-white/[0.08] bg-black">
             <video
+              ref={videoRef}
               key={`${selectedExport.filename}:${Boolean(blobVideoUrls[selectedExport.filename])}`}
               controls
               playsInline
@@ -431,7 +488,12 @@ export const EditExportStage: React.FC<EditExportStageProps> = ({
               onCanPlay={() => setVideoError(null)}
               onError={() => {
                 if (!blobVideoUrls[selectedExport.filename]) {
-                  setVideoError('Direct video stream was interrupted in the preview window. Click "Load Video Here" below to play it cleanly.');
+                  if (!autoBlobAttemptedRef.current.has(selectedExport.filename) && loadingVideoFile === null) {
+                    autoBlobAttemptedRef.current.add(selectedExport.filename);
+                    void handleLoadVideoAsBlob(selectedExport);
+                  } else {
+                    setVideoError('Direct video stream was interrupted in the preview window. Click "Load Video Here" below to play it cleanly.');
+                  }
                 } else {
                   setVideoError('This browser could not decode the video stream. Try downloading the MP4 file directly.');
                 }
@@ -586,6 +648,46 @@ export const EditExportStage: React.FC<EditExportStageProps> = ({
             Player not playing? Click <span className="font-semibold text-[#F2EFE9]">Load Video Here</span> above to buffer the full video into the player, or use the <span className="font-semibold text-[#F2EFE9]">⋮ menu → Download</span> inside the player.
           </p>
 
+          {/* Chapter Visual Jump Strip (for full documentary masters) */}
+          {selectedExport.durationSec >= 90 && chapterMarkers.length > 0 && (
+            <div className="space-y-2.5 border-t border-white/[0.06] pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-medium text-[#C5C2BA]">Jump to Chapter</p>
+                {project.id === 'ep_gandhi_final_day' && (
+                  <a
+                    href="/api/projects/ep_gandhi_final_day/exports/EP01_GANDHI_FINAL_DAY_CAPTIONS.srt?download=1"
+                    download="EP01_GANDHI_FINAL_DAY_CAPTIONS.srt"
+                    className="text-[11px] font-medium text-[#C89B54] hover:underline"
+                  >
+                    Download Captions (.srt)
+                  </a>
+                )}
+              </div>
+              <div className={`grid grid-cols-2 gap-2.5 sm:grid-cols-4 ${chapterMarkers.length >= 7 ? 'lg:grid-cols-7' : 'lg:grid-cols-6'}`}>
+                {chapterMarkers.map((ch) => (
+                  <button
+                    key={ch.key}
+                    type="button"
+                    onClick={() => handleSeekChapter(ch.startSec)}
+                    className="group overflow-hidden rounded border border-white/[0.08] bg-[#0E0F12] text-left transition-colors hover:border-[#C89B54]/60"
+                  >
+                    <div className="aspect-video w-full overflow-hidden bg-black">
+                      <img
+                        src={ch.thumbUrl}
+                        alt={ch.label}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="px-2 py-1.5">
+                      <p className="font-mono text-[10px] text-[#C89B54] tabular-nums">{formatTimecode(ch.startSec)}</p>
+                      <p className="truncate text-[11px] text-[#F2EFE9]">{ch.label}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Secondary / Older Exports */}
           {secondaryExports.length > 0 && (
             <div className="border-t border-white/[0.06] pt-3">
@@ -638,7 +740,12 @@ export const EditExportStage: React.FC<EditExportStageProps> = ({
         {/* Sequence Timeline Table */}
         <div className="space-y-4 lg:col-span-8">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-xl text-[#F2EFE9]">Sequence Order &amp; Trim</h2>
+            <div>
+              <h2 className="font-display text-xl text-[#F2EFE9]">Sequence Order &amp; Trim</h2>
+              <p className="mt-0.5 text-xs text-[#7B7A74]">
+                Re-exporting from these {includedClips.length} chapter clips builds a shorter highlight cut; the full documentary master stays above.
+              </p>
+            </div>
             <span className="font-mono text-xs text-[#9A9891] tabular-nums">
               {project.voiceover ? `Voiceover: ${formatTimecode(project.voiceover.durationSec)}` : 'No voiceover attached'}
             </span>

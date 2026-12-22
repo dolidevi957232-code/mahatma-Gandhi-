@@ -1,0 +1,29 @@
+[Script Info]
+Title: Mahatma Gandhi - The Final Day
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: DocCaption,DejaVu Serif,40,&H00E9EFF2,&H000000FF,&H660E0F12,&H990E0F12,0,0,0,0,100,100,0.4,0,3,14,0,2,120,120,64,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:08.19,DocCaption,,0,0,0,,{\fad(450,450)}New Delhi, late January 1948.\NFive months after independence, a quiet winter evening falls over the capital.
+Dialogue: 0,0:00:09.59,0:00:16.39,DocCaption,,0,0,0,,{\fad(450,450)}At Birla House, behind sandstone arches and winter trees,\Nhistory is entering its final hour.
+Dialogue: 0,0:00:17.50,0:00:23.39,DocCaption,,0,0,0,,{\fad(450,450)}Inside, the clock nears 5:10 PM.\NMinutes remain before the evening prayer gathering.
+Dialogue: 0,0:00:24.69,0:00:31.39,DocCaption,,0,0,0,,{\fad(450,450)}For decades, Mahatma Gandhi chose simplicity over power—\Nguided by truth and non-violence.
+Dialogue: 0,0:00:32.70,0:00:39.79,DocCaption,,0,0,0,,{\fad(450,450)}His strength lived among ordinary Indians:\Nfarmers, elders, women, and families seeking dignity.
+Dialogue: 0,0:00:41.20,0:00:48.20,DocCaption,,0,0,0,,{\fad(450,450)}Across dusty village roads, millions walked behind him\ntoward a free and peaceful India.
+Dialogue: 0,0:00:49.70,0:00:57.29,DocCaption,,0,0,0,,{\fad(450,450)}Yet independence in 1947 came with the pain of Partition,\ndisplacing millions across crowded railway stations.
+Dialogue: 0,0:00:58.60,0:01:04.79,DocCaption,,0,0,0,,{\fad(450,450)}Each morning, newspapers carried sorrow and rising tension\nacross a newly divided nation.
+Dialogue: 0,0:01:06.20,0:01:13.29,DocCaption,,0,0,0,,{\fad(450,450)}30 January 1948 — Birla House, New Delhi.\NHundreds gathered quietly on the rear prayer lawn.
+Dialogue: 0,0:01:14.59,0:01:22.79,DocCaption,,0,0,0,,{\fad(450,450)}Leaning gently on his grandnieces Abha and Manu,\nGandhi walked slowly toward evening prayers.
+Dialogue: 0,0:01:24.09,0:01:29.40,DocCaption,,0,0,0,,{\fad(450,450)}Waiting silently at the edge of the crowd\nstood a man in a dark khaki shirt.
+Dialogue: 0,0:01:30.59,0:01:36.79,DocCaption,,0,0,0,,{\fad(450,450)}At 5:17 PM, along that narrow brick path,\nIndia’s course changed forever.
+Dialogue: 0,0:01:39.90,0:01:46.90,DocCaption,,0,0,0,,{\fad(450,450)}By dawn on 31 January, black-bordered headlines\nbroke the news to a stunned and grieving nation.
+Dialogue: 0,0:01:48.29,0:01:56.29,DocCaption,,0,0,0,,{\fad(450,450)}Outside Birla House, thousands stood beneath the winter sky\nwith glowing lamps and bowed heads.
+Dialogue: 0,0:01:57.90,0:02:04.20,DocCaption,,0,0,0,,{\fad(450,450)}His voice fell silent—yet his message of peace\nendured across generations.
